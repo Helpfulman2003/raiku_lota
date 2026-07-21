@@ -16,7 +16,7 @@ function getMeshProps() {
           y: Math.random() * 2 * Math.PI,
           z: Math.random() * 2 * Math.PI,
         },
-        scale: Math.random() * 200 + 100
+        scale: Math.random() * 100 + 50
       }
     )
   }
@@ -25,8 +25,24 @@ function getMeshProps() {
 
 const dummyProps = getMeshProps();
 function getMesh(material, needsAnimatedColor = false) {
-  const size = 0.25;
-  const geometry = new THREE.IcosahedronGeometry(size, 1);
+  // Notched hexagon shape (like raiku_zeta)
+  const hexRadius = 0.5; // Keep small - scale in getMeshProps handles the final size
+  const hexShape = new THREE.Shape();
+  const hexPts = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * Math.PI) / 3;
+    hexPts.push(new THREE.Vector2(Math.cos(angle) * hexRadius, Math.sin(angle) * hexRadius));
+  }
+  hexShape.moveTo(hexPts[2].x, hexPts[2].y); // Top-Left
+  hexShape.lineTo(hexPts[1].x, hexPts[1].y); // Top-Right
+  hexShape.lineTo(hexPts[0].x, hexPts[0].y); // Right
+  hexShape.lineTo(hexPts[5].x, hexPts[5].y); // Bottom-Right
+  hexShape.lineTo(hexPts[4].x, hexPts[4].y); // Bottom-Left
+  hexShape.lineTo(0, 0);                      // Center (notch)
+  hexShape.lineTo(hexPts[3].x, hexPts[3].y); // Left
+  hexShape.lineTo(hexPts[2].x, hexPts[2].y); // Back to Top-Left
+
+  const geometry = new THREE.ShapeGeometry(hexShape);
   const mesh = new THREE.InstancedMesh(geometry, material, objCount);
 
   const dummy = new THREE.Object3D();
@@ -52,12 +68,14 @@ function getMesh(material, needsAnimatedColor = false) {
   return mesh;
 }
 
-export function getFXScene({ renderer, material, clearColor, needsAnimatedColor = false }) {
+export function getFXScene({ renderer, material, clearColor, needsAnimatedColor = false, camera }) {
 
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const camera = new THREE.PerspectiveCamera( 50, w / h, 1, 10000);
-  camera.position.z = 2000;
+  if (!camera) {
+    camera = new THREE.PerspectiveCamera( 50, w / h, 1, 10000);
+    camera.position.z = 2000;
+  }
 
   // Setup scene
   const scene = new THREE.Scene();
